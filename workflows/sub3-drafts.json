@@ -1,0 +1,187 @@
+{
+  "id": "szCsQuoCNote0003",
+  "name": "CS-QC · Quotation comparison · 3 Note and supplier messages (AI words, code facts)",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## Sub-workflow 3 · Drafts\n**AI writes words only:** a short reasoning for the note, and an opening and a closing for each supplier in the supplier's language. A guard rejects digits, prices, promises of an order and any hint about another supplier.\n\n**Code writes the facts:** totals, ranks, what is missing, which sums are wrong and the exact questions. The items where a better price is worth asking for come from the comparison, without showing any other offer.\n\n**Nothing is sent.** Everything is a draft for a person.",
+        "height": 320,
+        "width": 440,
+        "color": 5
+      },
+      "id": "c0f10479-9ec2-5c63-8805-01bf9005c62d",
+      "name": "Note 0",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -460,
+        -340
+      ]
+    },
+    {
+      "parameters": {
+        "inputSource": "passthrough"
+      },
+      "id": "775eb518-a43d-542d-8f58-d58b60055aaf",
+      "name": "Called by parent workflow",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "\nconst esc = s => String(s ?? '').replace(/[&<>\"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','\"':'&quot;'}[c]));\nconst pick = (o, ...keys) => { for (const k of keys) { if (o && o[k] !== undefined && o[k] !== null && o[k] !== '') return o[k]; } return ''; };\nconst clip = (s, n) => String(s ?? '').slice(0, n);\nfunction gtext(r){\n  if (r && r.error) throw new Error('The free AI model is busy right now (' + clip(JSON.stringify(r.error), 160) + '). Please try again in a minute.');\n  const m = (((r || {}).choices || [])[0] || {}).message;\n  if (!m) throw new Error('The free AI model did not answer (' + clip(JSON.stringify(r), 160) + '). Please try again in a minute.');\n  let t = m.content; if (Array.isArray(t)) t = t.map(x => x.text || '').join('');\n  t = String(t || '').replace(/【[^】]*】/g, '').trim();\n  if (!t) throw new Error('The free AI model returned an empty answer. Please try again.');\n  return t;\n}\nfunction gjson(r){\n  const t = gtext(r).replace(/^```(?:json)?\\s*/i, '').replace(/```\\s*$/, '').trim();\n  try { return JSON.parse(t); } catch (e) {\n    const a = t.indexOf('{'), b = t.lastIndexOf('}');\n    if (a >= 0 && b > a) { try { return JSON.parse(t.slice(a, b + 1)); } catch (e2) {} }\n    throw new Error('The free AI model answered in a broken format. Please press back and try again.');\n  }\n}\nfunction gsources(r){\n  const m = ((((r || {}).choices) || [])[0] || {}).message || {}; const out = [];\n  for (const t of (m.executed_tools || [])) {\n    for (const x of String(t.output || '').matchAll(/【\\d+†([^†】]+)†([^】\\s]+)】/g)) {\n      const d = x[2].trim(); const title = x[1].replace(/\\s*L\\d+:\\s*/g, ' ').replace(/\\\\\\|/g, '|').replace(/\\s+/g, ' ').trim();\n      if (/^[a-z0-9.-]+\\.[a-z]{2,}$/i.test(d) && !out.find(o => o.title === title)) out.push({ title, uri: 'https://' + d });\n    }\n  }\n  return out;\n}\nconst arr = x => Array.isArray(x) ? x : (x ? [x] : []);\nconst CARD = 'style=\"background:#fff;border:1px solid #e6ebf3;border-radius:18px;padding:18px 20px;margin:14px 0;text-align:left;box-shadow:0 12px 32px -20px rgba(16,40,90,.28);color:#2b3a52;line-height:1.55\"';\nconst H = (t) => '<h3 style=\"margin:18px 0 8px;font-size:16.5px;font-weight:700;letter-spacing:-.01em;color:#0f1b2d;text-align:left\">' + t + '</h3>';\nconst P = (t) => '<p style=\"margin:7px 0;text-align:left;line-height:1.6;color:#2b3a52\">' + t + '</p>';\nconst UL = (a) => '<ul style=\"text-align:left;margin:8px 0 8px 20px;line-height:1.6;color:#2b3a52\">' + arr(a).map(x => '<li>' + esc(typeof x === 'object' ? JSON.stringify(x) : x) + '</li>').join('') + '</ul>';\nconst BADGE = (t, c) => '<span style=\"display:inline-block;padding:5px 12px;border-radius:999px;background:' + c + ';color:#fff;font-size:12.5px;font-weight:650;letter-spacing:.01em;box-shadow:0 6px 16px -8px ' + c + '\">' + esc(t) + '</span>';\nconst TABLE = (rows) => '<table style=\"width:100%;border-collapse:collapse;font-size:14.5px;text-align:left;margin-top:8px\">' + rows.map(r => '<tr><td style=\"color:#5b6b80;padding:9px 12px 9px 0;vertical-align:top;border-top:1px solid #eef2f7;width:38%\">' + esc(r[0]) + '</td><td style=\"padding:9px 0;border-top:1px solid #eef2f7;color:#0f1b2d;font-weight:600\">' + esc(r[1]) + '</td></tr>').join('') + '</table>';\nconst GRID = (head, rows) => '<div style=\"overflow-x:auto;border:1px solid #e6ebf3;border-radius:14px;margin-top:8px\"><table style=\"width:100%;border-collapse:collapse;background:#fff;font-size:13.5px;text-align:left\"><tr style=\"background:#f3f6fb\">' + head.map(h => '<th style=\"padding:10px 12px;font-size:12px;letter-spacing:.04em;text-transform:uppercase;color:#5b6b80;font-weight:650\">' + esc(h) + '</th>').join('') + '</tr>' + rows.map(r => '<tr>' + r.map(c => '<td style=\"padding:10px 12px;border-top:1px solid #eef2f7;vertical-align:top;color:#0f1b2d\">' + c + '</td>').join('') + '</tr>').join('') + '</table></div>';\nconst LANG = l => /bang|বাং/i.test(String(l)) ? 'Bangla written in Bengali script (বাংলা অক্ষরে), never Banglish/Latin letters' : 'English';\nconst BLOG = t => String(t || '').split(/\\n/).map(l => l.trim()).filter(Boolean).map(l => /^#{1,4} /.test(l) ? '<h4 style=\"margin:12px 0 4px;text-align:left\">' + esc(l.replace(/^#+ /, '')) + '</h4>' : P(esc(l))).join('');\nconst nl2br = s => esc(s).replace(/\\n/g, '<br>');\nconst NOTE = '<div style=\"margin:22px 0 6px;padding:14px 16px;border-radius:16px;background:linear-gradient(180deg,#fffaf0,#fff6e0);border:1px solid #f3d995;font-size:13px;text-align:left;line-height:1.6;color:#6b4e00\"><b style=\"display:block;font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:#b26a00;margin-bottom:4px\">Free-model demo</b>Note: this public demo runs on free AI models, so accuracy is limited. With paid, better models the output is much better.<br>নোট: এই ডেমোতে ফ্রি AI মডেল ব্যবহার করা হয়েছে, তাই নির্ভুলতা সীমিত। পেইড ও উন্নত মডেল ব্যবহার করলে আউটপুট অনেক ভালো হবে।</div>';\nconst FOOT = NOTE + '<div style=\"margin-top:18px;display:flex;flex-wrap:wrap;gap:8px;justify-content:center\"><a href=\"https://saizul.com/ai-automation-projects/\" target=\"_blank\" style=\"padding:10px 16px;border-radius:999px;background:linear-gradient(135deg,#0a84ff,#5e5ce6);color:#fff;font-weight:600;font-size:14px;text-decoration:none\">More live demos</a><a href=\"https://saizul.com/contact/\" target=\"_blank\" style=\"padding:10px 16px;border-radius:999px;background:#fff;border:1px solid #d5ddea;color:#0f1b2d;font-weight:600;font-size:14px;text-decoration:none\">Build this for my business</a></div><p style=\"margin-top:14px;font-size:12px;color:#8a97aa;text-align:center;line-height:1.55\">Built with self-hosted n8n + free AI models (Groq gpt-oss / OpenRouter :free) by Saizul Amin. All data is sample/fake. In production this connects to your real channels, CRM and systems.</p>';\nconst ctx = $input.first().json.ctx;\nif (!ctx || !ctx.quotes) throw new Error('Skipped because an earlier step failed.');\n\nconst lc = s => String(s ?? '').toLowerCase();\nconst digits = s => String(s ?? '').replace(/[০-৯]/g, c => '০১২৩৪৫৬৭৮৯'.indexOf(c));\nconst toBn = s => String(s).replace(/\\d/g, d => '০১২৩৪৫৬৭৮৯'[d]);\nconst r2 = v => Math.round((Number(v) + Number.EPSILON) * 100) / 100;\nconst fmt = v => Number(v).toLocaleString('en-IN', { maximumFractionDigits: Math.abs(v) < 10 ? 4 : 2 });\nconst fnum = s => { const n = parseFloat(digits(s).replace(/,/g, '')); return Number.isFinite(n) ? n : null; };\nconst flat = s => lc(digits(s)).replace(/[^a-z0-9ঀ-৿]+/g, ' ').trim();\nconst esR = s => s.replace(/[.*+?^${}()|[\\]\\\\]/g, '\\\\$&');\nconst MUL = { lakh: 1e5, lac: 1e5, 'লাখ': 1e5, k: 1e3, thousand: 1e3, 'হাজার': 1e3, crore: 1e7, 'কোটি': 1e7 };\n// every number that is really written in a text, also 1.2 lakh and 5k\nconst numbersIn = s => { const o = []; for (const m of lc(digits(s)).matchAll(/(\\d[\\d,]*(?:\\.\\d+)?)\\s*(lakh|lac|thousand|crore|k(?![a-z])|লাখ|হাজার|কোটি)?/g)) { const v = fnum(m[1]); if (v === null) continue; o.push(v); if (m[2]) o.push(v * MUL[m[2]]); } return o; };\nconst hasNum = (s, v) => numbersIn(s).some(n => Math.abs(n - v) < 0.005);\n// units: [family, factor to the base unit of the family]\nconst UNIT = [[/^(?:pcs?|pieces?|nos?|units?|each|ea|sets?|টি|টা|পিস|সেট)$/, 'pcs', 1], [/^(?:dozens?|doz|dz|ডজন)$/, 'pcs', 12], [/^(?:pairs?|জোড়া|জোড়া)$/, 'pcs', 2],\n [/^(?:reams?|রিম)$/, 'ream', 1], [/^(?:rolls?|রোল)$/, 'roll', 1], [/^(?:kgs?|kilograms?|কেজি)$/, 'kg', 1], [/^(?:g|gm|grams?|গ্রাম)$/, 'kg', 0.001], [/^(?:tons?|tonnes?|mt|টন)$/, 'kg', 1000],\n [/^(?:l|ltr|lit(?:er|re)s?|লিটার)$/, 'litre', 1], [/^(?:ml|মিলি)$/, 'litre', 0.001], [/^(?:m|met(?:er|re)s?|মিটার)$/, 'metre', 1], [/^(?:ft|feet|foot|ফুট)$/, 'metre', 0.3048], [/^(?:yards?|yds?|গজ)$/, 'metre', 0.9144],\n [/^(?:box(?:es)?|cartons?|ctns?|packs?|packets?|pkts?|bags?|bundles?|cases?|বক্স|কার্টন|প্যাকেট|বস্তা)$/, 'pack', 1]];\nconst unit = s => { const w = flat(s).replace(/^(?:per|প্রতি)\\s+/, '').replace(/^\\d+\\s*/, '').split(' ')[0] || ''; const u = UNIT.find(x => x[0].test(w)); return u ? { fam: u[1], k: u[2], w } : null; };\nconst U_RE = '(?:pcs?|pieces?|nos?|units?|sets?|dozens?|doz|dz|pairs?|reams?|rolls?|kgs?|kilograms?|gm|grams?|tons?|tonnes?|ltr|lit(?:er|re)s?|met(?:er|re)s?|feet|yards?|yds?|box(?:es)?|cartons?|ctns?|packs?|packets?|pkts?|bags?|bundles?|cases?|টি|টা|পিস|সেট|ডজন|জোড়া|জোড়া|রিম|রোল|কেজি|টন|লিটার|মিটার|গজ|বক্স|কার্টন|প্যাকেট|বস্তা)';\nconst MON = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'], MONB = ['জানু', 'ফেব', 'মার্চ', 'এপ্রি', 'মে', 'জুন', 'জুলা', 'আগ', 'সেপ', 'অক্ট', 'নভে', 'ডিসে'];\nconst iso = (y, m, d) => { const t = new Date(Date.UTC(y, m - 1, d)); return t.getUTCMonth() === m - 1 && t.getUTCDate() === d ? t.toISOString().slice(0, 10) : null; };\n// 31 Dec 2026, December 31, 2026, 31/12/2026 (day first), 2026-12-31, ৩১ ডিসেম্বর ২০২৬\nconst dates = s => { const t = lc(digits(s)), o = []; const add = (i, v) => v && o.push({ i, v });\n  for (const m of t.matchAll(/(20\\d\\d)-(\\d{1,2})-(\\d{1,2})/g)) add(m.index, iso(+m[1], +m[2], +m[3]));\n  for (const m of t.matchAll(/(?<![\\d-])(\\d{1,2})[\\/.-](\\d{1,2})[\\/.-](20\\d\\d)/g)) add(m.index, iso(+m[3], +m[2], +m[1]));\n  for (const m of t.matchAll(/(\\d{1,2})(?:st|nd|rd|th)?\\s*(?:of\\s+)?([a-z]{3,9}|[ঀ-৿]{2,12})\\.?,?\\s*(20\\d\\d)/g)) { let k = MON.indexOf(m[2].slice(0, 3)); if (k < 0) k = MONB.findIndex(b => m[2].startsWith(b)); if (k >= 0) add(m.index, iso(+m[3], k + 1, +m[1])); }\n  for (const m of t.matchAll(/\\b([a-z]{3,9})\\.?\\s+(\\d{1,2})(?:st|nd|rd|th)?,?\\s+(20\\d\\d)/g)) { const k = MON.indexOf(m[1].slice(0, 3)); if (k >= 0) add(m.index, iso(+m[3], k + 1, +m[2])); }\n  return o.sort((a, b) => a.i - b.i).map(x => x.v); };\nconst addDays = (d, n) => new Date(Date.parse(d + 'T00:00:00Z') + n * 864e5).toISOString().slice(0, 10);\nconst prompt = `You help a buyer write short, polite business drafts after comparing supplier quotations. Software adds all figures, names of items and questions, so you write words only.\nRESULT: ${ctx.cmp.winner ? 'one supplier is suggested' : 'no supplier can be suggested yet'}. ${ctx.cmp.close ? 'The first two are very close.' : ''}\nThe suggested supplier: ${JSON.stringify((s => s ? { lowest_total: ctx.cmp.lowest === s.id, scores_out_of_100: s.scores, open_points: s.flags.filter(f => f.level === 'high').map(f => f.kind) } : {})(ctx.cmp.suppliers.find(s => s.id === ctx.cmp.winner)))}\nWhat the buyer weighs most: ${Object.entries(ctx.weights).sort((a, b) => b[1] - a[1])[0][0]}\nReturn: reasoning (two or three plain English sentences for the manager: why the suggested offer fits and what to settle before an order; say the supplier only as the suggested supplier), messages (one per supplier number below): id, opening (one sentence that thanks them for the quotation), closing (one friendly sentence that asks for a revised quotation).\nSUPPLIERS: ${ctx.cmp.suppliers.map(s => s.id + ' = ' + (s.lang === 'Bangla' ? 'write in natural polite Bangla, Bengali script' : 'write in simple English')).join('; ')}\nStrict rules: no digits, no prices, no dates, no supplier names, no emojis, never promise an order, never mention or hint at other suppliers or other offers, no threats.`;\nconst _jp = prompt + \"\\n\\nReturn ONLY one valid JSON object, no markdown, no extra text, with exactly this shape: {\\\"reasoning\\\": string, \\\"messages\\\": [{\\\"id\\\": number, \\\"opening\\\": string, \\\"closing\\\": string}, ...]}\";\nconst gbody = { model: \"openai/gpt-oss-120b\", temperature: 0.4, reasoning_effort: 'low', max_completion_tokens: 1800, messages: [{ role: 'user', content: _jp }] };\ngbody.response_format = { type: 'json_object' };\n\nreturn [{ json: { ctx, gbody } }];"
+      },
+      "id": "381335ce-0e4d-52bc-a66d-db6d690da799",
+      "name": "Build wording prompt",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        220,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.groq.com/openai/v1/chat/completions",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "groqApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.gbody) }}",
+        "options": {
+          "timeout": 150000
+        }
+      },
+      "id": "cc1c6a5a-aced-58d5-83a8-d004f8e63a84",
+      "name": "Free LLM (Groq gpt-oss → OpenRouter :free)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        440,
+        0
+      ],
+      "credentials": {
+        "groqApi": {
+          "id": "GROQ_CREDENTIAL_ID",
+          "name": "Groq"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://openrouter.ai/api/v1/chat/completions",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "openRouterApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify(Object.assign({}, $('Build wording prompt').item.json.gbody, { model: 'nvidia/nemotron-3-ultra-550b-a55b:free', tools: undefined, reasoning_effort: undefined, max_completion_tokens: undefined, max_tokens: 4000 })) }}",
+        "options": {
+          "timeout": 150000
+        }
+      },
+      "id": "a8d16110-cdea-5d40-805a-a1bcbd13082b",
+      "name": "Free LLM (Groq gpt-oss → OpenRouter :free) · fallback",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        440,
+        200
+      ],
+      "credentials": {
+        "openRouterApi": {
+          "id": "OPENROUTER_CREDENTIAL_ID",
+          "name": "OpenRouter"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 8000,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "\nconst esc = s => String(s ?? '').replace(/[&<>\"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','\"':'&quot;'}[c]));\nconst pick = (o, ...keys) => { for (const k of keys) { if (o && o[k] !== undefined && o[k] !== null && o[k] !== '') return o[k]; } return ''; };\nconst clip = (s, n) => String(s ?? '').slice(0, n);\nfunction gtext(r){\n  if (r && r.error) throw new Error('The free AI model is busy right now (' + clip(JSON.stringify(r.error), 160) + '). Please try again in a minute.');\n  const m = (((r || {}).choices || [])[0] || {}).message;\n  if (!m) throw new Error('The free AI model did not answer (' + clip(JSON.stringify(r), 160) + '). Please try again in a minute.');\n  let t = m.content; if (Array.isArray(t)) t = t.map(x => x.text || '').join('');\n  t = String(t || '').replace(/【[^】]*】/g, '').trim();\n  if (!t) throw new Error('The free AI model returned an empty answer. Please try again.');\n  return t;\n}\nfunction gjson(r){\n  const t = gtext(r).replace(/^```(?:json)?\\s*/i, '').replace(/```\\s*$/, '').trim();\n  try { return JSON.parse(t); } catch (e) {\n    const a = t.indexOf('{'), b = t.lastIndexOf('}');\n    if (a >= 0 && b > a) { try { return JSON.parse(t.slice(a, b + 1)); } catch (e2) {} }\n    throw new Error('The free AI model answered in a broken format. Please press back and try again.');\n  }\n}\nfunction gsources(r){\n  const m = ((((r || {}).choices) || [])[0] || {}).message || {}; const out = [];\n  for (const t of (m.executed_tools || [])) {\n    for (const x of String(t.output || '').matchAll(/【\\d+†([^†】]+)†([^】\\s]+)】/g)) {\n      const d = x[2].trim(); const title = x[1].replace(/\\s*L\\d+:\\s*/g, ' ').replace(/\\\\\\|/g, '|').replace(/\\s+/g, ' ').trim();\n      if (/^[a-z0-9.-]+\\.[a-z]{2,}$/i.test(d) && !out.find(o => o.title === title)) out.push({ title, uri: 'https://' + d });\n    }\n  }\n  return out;\n}\nconst arr = x => Array.isArray(x) ? x : (x ? [x] : []);\nconst CARD = 'style=\"background:#fff;border:1px solid #e6ebf3;border-radius:18px;padding:18px 20px;margin:14px 0;text-align:left;box-shadow:0 12px 32px -20px rgba(16,40,90,.28);color:#2b3a52;line-height:1.55\"';\nconst H = (t) => '<h3 style=\"margin:18px 0 8px;font-size:16.5px;font-weight:700;letter-spacing:-.01em;color:#0f1b2d;text-align:left\">' + t + '</h3>';\nconst P = (t) => '<p style=\"margin:7px 0;text-align:left;line-height:1.6;color:#2b3a52\">' + t + '</p>';\nconst UL = (a) => '<ul style=\"text-align:left;margin:8px 0 8px 20px;line-height:1.6;color:#2b3a52\">' + arr(a).map(x => '<li>' + esc(typeof x === 'object' ? JSON.stringify(x) : x) + '</li>').join('') + '</ul>';\nconst BADGE = (t, c) => '<span style=\"display:inline-block;padding:5px 12px;border-radius:999px;background:' + c + ';color:#fff;font-size:12.5px;font-weight:650;letter-spacing:.01em;box-shadow:0 6px 16px -8px ' + c + '\">' + esc(t) + '</span>';\nconst TABLE = (rows) => '<table style=\"width:100%;border-collapse:collapse;font-size:14.5px;text-align:left;margin-top:8px\">' + rows.map(r => '<tr><td style=\"color:#5b6b80;padding:9px 12px 9px 0;vertical-align:top;border-top:1px solid #eef2f7;width:38%\">' + esc(r[0]) + '</td><td style=\"padding:9px 0;border-top:1px solid #eef2f7;color:#0f1b2d;font-weight:600\">' + esc(r[1]) + '</td></tr>').join('') + '</table>';\nconst GRID = (head, rows) => '<div style=\"overflow-x:auto;border:1px solid #e6ebf3;border-radius:14px;margin-top:8px\"><table style=\"width:100%;border-collapse:collapse;background:#fff;font-size:13.5px;text-align:left\"><tr style=\"background:#f3f6fb\">' + head.map(h => '<th style=\"padding:10px 12px;font-size:12px;letter-spacing:.04em;text-transform:uppercase;color:#5b6b80;font-weight:650\">' + esc(h) + '</th>').join('') + '</tr>' + rows.map(r => '<tr>' + r.map(c => '<td style=\"padding:10px 12px;border-top:1px solid #eef2f7;vertical-align:top;color:#0f1b2d\">' + c + '</td>').join('') + '</tr>').join('') + '</table></div>';\nconst LANG = l => /bang|বাং/i.test(String(l)) ? 'Bangla written in Bengali script (বাংলা অক্ষরে), never Banglish/Latin letters' : 'English';\nconst BLOG = t => String(t || '').split(/\\n/).map(l => l.trim()).filter(Boolean).map(l => /^#{1,4} /.test(l) ? '<h4 style=\"margin:12px 0 4px;text-align:left\">' + esc(l.replace(/^#+ /, '')) + '</h4>' : P(esc(l))).join('');\nconst nl2br = s => esc(s).replace(/\\n/g, '<br>');\nconst NOTE = '<div style=\"margin:22px 0 6px;padding:14px 16px;border-radius:16px;background:linear-gradient(180deg,#fffaf0,#fff6e0);border:1px solid #f3d995;font-size:13px;text-align:left;line-height:1.6;color:#6b4e00\"><b style=\"display:block;font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:#b26a00;margin-bottom:4px\">Free-model demo</b>Note: this public demo runs on free AI models, so accuracy is limited. With paid, better models the output is much better.<br>নোট: এই ডেমোতে ফ্রি AI মডেল ব্যবহার করা হয়েছে, তাই নির্ভুলতা সীমিত। পেইড ও উন্নত মডেল ব্যবহার করলে আউটপুট অনেক ভালো হবে।</div>';\nconst FOOT = NOTE + '<div style=\"margin-top:18px;display:flex;flex-wrap:wrap;gap:8px;justify-content:center\"><a href=\"https://saizul.com/ai-automation-projects/\" target=\"_blank\" style=\"padding:10px 16px;border-radius:999px;background:linear-gradient(135deg,#0a84ff,#5e5ce6);color:#fff;font-weight:600;font-size:14px;text-decoration:none\">More live demos</a><a href=\"https://saizul.com/contact/\" target=\"_blank\" style=\"padding:10px 16px;border-radius:999px;background:#fff;border:1px solid #d5ddea;color:#0f1b2d;font-weight:600;font-size:14px;text-decoration:none\">Build this for my business</a></div><p style=\"margin-top:14px;font-size:12px;color:#8a97aa;text-align:center;line-height:1.55\">Built with self-hosted n8n + free AI models (Groq gpt-oss / OpenRouter :free) by Saizul Amin. All data is sample/fake. In production this connects to your real channels, CRM and systems.</p>';\nconst ctx = $('Build wording prompt').first().json.ctx; const r = $input.first().json;\nlet ai = null; try { ai = gjson(r); ctx.models = (ctx.models || []).concat(String(r.model || 'free model').replace(/^.*\\//, '')); } catch (e) { ai = null; }\n\nconst lc = s => String(s ?? '').toLowerCase();\nconst digits = s => String(s ?? '').replace(/[০-৯]/g, c => '০১২৩৪৫৬৭৮৯'.indexOf(c));\nconst toBn = s => String(s).replace(/\\d/g, d => '০১২৩৪৫৬৭৮৯'[d]);\nconst r2 = v => Math.round((Number(v) + Number.EPSILON) * 100) / 100;\nconst fmt = v => Number(v).toLocaleString('en-IN', { maximumFractionDigits: Math.abs(v) < 10 ? 4 : 2 });\nconst fnum = s => { const n = parseFloat(digits(s).replace(/,/g, '')); return Number.isFinite(n) ? n : null; };\nconst flat = s => lc(digits(s)).replace(/[^a-z0-9ঀ-৿]+/g, ' ').trim();\nconst esR = s => s.replace(/[.*+?^${}()|[\\]\\\\]/g, '\\\\$&');\nconst MUL = { lakh: 1e5, lac: 1e5, 'লাখ': 1e5, k: 1e3, thousand: 1e3, 'হাজার': 1e3, crore: 1e7, 'কোটি': 1e7 };\n// every number that is really written in a text, also 1.2 lakh and 5k\nconst numbersIn = s => { const o = []; for (const m of lc(digits(s)).matchAll(/(\\d[\\d,]*(?:\\.\\d+)?)\\s*(lakh|lac|thousand|crore|k(?![a-z])|লাখ|হাজার|কোটি)?/g)) { const v = fnum(m[1]); if (v === null) continue; o.push(v); if (m[2]) o.push(v * MUL[m[2]]); } return o; };\nconst hasNum = (s, v) => numbersIn(s).some(n => Math.abs(n - v) < 0.005);\n// units: [family, factor to the base unit of the family]\nconst UNIT = [[/^(?:pcs?|pieces?|nos?|units?|each|ea|sets?|টি|টা|পিস|সেট)$/, 'pcs', 1], [/^(?:dozens?|doz|dz|ডজন)$/, 'pcs', 12], [/^(?:pairs?|জোড়া|জোড়া)$/, 'pcs', 2],\n [/^(?:reams?|রিম)$/, 'ream', 1], [/^(?:rolls?|রোল)$/, 'roll', 1], [/^(?:kgs?|kilograms?|কেজি)$/, 'kg', 1], [/^(?:g|gm|grams?|গ্রাম)$/, 'kg', 0.001], [/^(?:tons?|tonnes?|mt|টন)$/, 'kg', 1000],\n [/^(?:l|ltr|lit(?:er|re)s?|লিটার)$/, 'litre', 1], [/^(?:ml|মিলি)$/, 'litre', 0.001], [/^(?:m|met(?:er|re)s?|মিটার)$/, 'metre', 1], [/^(?:ft|feet|foot|ফুট)$/, 'metre', 0.3048], [/^(?:yards?|yds?|গজ)$/, 'metre', 0.9144],\n [/^(?:box(?:es)?|cartons?|ctns?|packs?|packets?|pkts?|bags?|bundles?|cases?|বক্স|কার্টন|প্যাকেট|বস্তা)$/, 'pack', 1]];\nconst unit = s => { const w = flat(s).replace(/^(?:per|প্রতি)\\s+/, '').replace(/^\\d+\\s*/, '').split(' ')[0] || ''; const u = UNIT.find(x => x[0].test(w)); return u ? { fam: u[1], k: u[2], w } : null; };\nconst U_RE = '(?:pcs?|pieces?|nos?|units?|sets?|dozens?|doz|dz|pairs?|reams?|rolls?|kgs?|kilograms?|gm|grams?|tons?|tonnes?|ltr|lit(?:er|re)s?|met(?:er|re)s?|feet|yards?|yds?|box(?:es)?|cartons?|ctns?|packs?|packets?|pkts?|bags?|bundles?|cases?|টি|টা|পিস|সেট|ডজন|জোড়া|জোড়া|রিম|রোল|কেজি|টন|লিটার|মিটার|গজ|বক্স|কার্টন|প্যাকেট|বস্তা)';\nconst MON = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'], MONB = ['জানু', 'ফেব', 'মার্চ', 'এপ্রি', 'মে', 'জুন', 'জুলা', 'আগ', 'সেপ', 'অক্ট', 'নভে', 'ডিসে'];\nconst iso = (y, m, d) => { const t = new Date(Date.UTC(y, m - 1, d)); return t.getUTCMonth() === m - 1 && t.getUTCDate() === d ? t.toISOString().slice(0, 10) : null; };\n// 31 Dec 2026, December 31, 2026, 31/12/2026 (day first), 2026-12-31, ৩১ ডিসেম্বর ২০২৬\nconst dates = s => { const t = lc(digits(s)), o = []; const add = (i, v) => v && o.push({ i, v });\n  for (const m of t.matchAll(/(20\\d\\d)-(\\d{1,2})-(\\d{1,2})/g)) add(m.index, iso(+m[1], +m[2], +m[3]));\n  for (const m of t.matchAll(/(?<![\\d-])(\\d{1,2})[\\/.-](\\d{1,2})[\\/.-](20\\d\\d)/g)) add(m.index, iso(+m[3], +m[2], +m[1]));\n  for (const m of t.matchAll(/(\\d{1,2})(?:st|nd|rd|th)?\\s*(?:of\\s+)?([a-z]{3,9}|[ঀ-৿]{2,12})\\.?,?\\s*(20\\d\\d)/g)) { let k = MON.indexOf(m[2].slice(0, 3)); if (k < 0) k = MONB.findIndex(b => m[2].startsWith(b)); if (k >= 0) add(m.index, iso(+m[3], k + 1, +m[1])); }\n  for (const m of t.matchAll(/\\b([a-z]{3,9})\\.?\\s+(\\d{1,2})(?:st|nd|rd|th)?,?\\s+(20\\d\\d)/g)) { const k = MON.indexOf(m[1].slice(0, 3)); if (k >= 0) add(m.index, iso(+m[3], k + 1, +m[2])); }\n  return o.sort((a, b) => a.i - b.i).map(x => x.v); };\nconst addDays = (d, n) => new Date(Date.parse(d + 'T00:00:00Z') + n * 864e5).toISOString().slice(0, 10);\n\nif (!ai) ctx.fallbacks.push('Wording: rule-based template (free AI busy)');\nconst C = ctx.cmp, B = ctx.base, needs = ctx.needs, M = v => B + ' ' + fmt(v), byId = id => C.suppliers.find(s => s.id === id), w = byId(C.winner); ctx.guarded = 0;\nconst BAD = /[0-9০-৯]|[৳$€£%]|https?:|\\b(?:other|another|competi\\w*|rival|cheaper|lower offers?|better offers?|alternative|guarantee\\w*|will (?:place|give you|buy|order)|purchase order|place an order|final order|awarded|selected you)\\b|অন্য|প্রতিযোগী|গ্যারান্টি|অর্ডার দেব|অর্ডার করব/i;\nconst clean = (s, bn, max) => { s = String(s || '').replace(/[<>]/g, '').replace(/\\s+/g, ' ').trim(); if (!s) return ''; const names = C.suppliers.some(x => x.supplier.length > 3 && lc(s).includes(lc(x.supplier))); if (BAD.test(s) || names || s.length > max || (bn ? !/[ঀ-৿]/.test(s) : /[ঀ-৿]/.test(s))) { ctx.guarded++; return ''; } return /[.!?।]$/.test(s) ? s : s + (bn ? '।' : '.'); };\nconst reasonBad = /[0-9০-৯]|[৳$€£%]|https?:|guarantee/i, rs = String((ai && ai.reasoning) || '').replace(/[<>]/g, '').replace(/\\s+/g, ' ').trim(); let reason = rs && rs.length <= 700 && !reasonBad.test(rs) ? rs : ''; if (rs && !reason) ctx.guarded++;\n// ---- recommendation note: every figure from the comparison\nconst n = []; if (!w) n.push(C.ranked ? 'No supplier can be suggested yet: every ranked quote has expired. Ask for new dates first.' : 'No quote could be ranked. Check the currency rates and the item names.');\nelse { n.push('Suggested supplier: ' + w.supplier + ' (score ' + w.score + ' of 100).'); n.push('Landed total: ' + M(w.total_base) + (w.cur !== B ? ' (' + w.cur + ' ' + fmt(w.total) + ' at the rate you gave, ' + w.rate + ')' : '') + (w.days !== null ? ', delivery in ' + w.days + ' days' : '') + (w.adv !== null ? ', ' + (w.adv ? w.adv + '% advance' : 'no advance') : '') + '.');\n  if (C.lowest !== w.id) { const l = byId(C.lowest); n.push('The lowest total is ' + M(l.compare) + ' from ' + l.supplier + (l.fill ? ' (' + M(l.total_base) + ' plus missing goods at the highest other price)' : '') + (l.expired ? ', but that quote has expired' : '') + '. The suggested supplier is ahead on your other weights' + (l.expired && l.rank < w.rank ? ' or on validity' : '') + '.'); }\n  if (C.expired_ahead) n.push('Ranked higher but expired: ' + C.suppliers.filter(s => s.rank && s.rank < w.rank).map(s => s.supplier).join(', ') + '. Ask for a new validity date, then compare again.'); if (C.close) n.push('The first two offers are less than 3 points apart, so treat this as a tie and decide on the open points.');\n  const hi = w.flags.filter(f => f.level === 'high' || f.kind === 'vat' || f.kind === 'fee'); if (hi.length) n.push('Settle before an order: ' + hi.map(f => f.text).join(' ')); }\nif (C.nobody.length) n.push('Nobody quoted: ' + C.nobody.join(', ') + '.'); if (!reason && w) reason = 'The suggested supplier has the best weighted result among the quotes that are still valid. Clear the open points in writing before an order.'; ctx.note = n.slice(0, 2).join('\\n') + (w && reason ? '\\n\\n' + reason : '') + (n.length > 2 ? '\\n\\n' + n.slice(2).map(x => '- ' + x).join('\\n') : ''); ctx.note += '\\n\\nThis is a calculation from the pasted text. A person decides.';\n// ---- one message per supplier: questions from the checks, never another supplier's price\nconst Q = { missing: 1, unit: 1, short: 1, line: 1, spec: 1, vat: 1, fee: 1, total: 1, expired: 1, valid: 1, days: 1, late: 1, pay: 1 };\nctx.messages = C.suppliers.map(s => { const bn = s.lang === 'Bangla', a = arr(ai && ai.messages).find(x => Number(x.id) === s.id) || {}; const open = clean(a.opening, bn, 220) || (bn ? 'কোটেশন পাঠানোর জন্য ধন্যবাদ।' : 'Thank you for your quotation.'), close = clean(a.closing, bn, 240) || (bn ? 'সংশোধিত কোটেশন পাঠালে আমরা উপকৃত হব।' : 'Please send us a revised quotation when it suits you.');\n  const N = needs.map(x => x.name); const qs = s.flags.filter(f => Q[f.kind] && !(f.kind === 'late' && s.days === null)).map(f => bn ? (f.bn || f.text) + '। অনুগ্রহ করে জানাবেন।' : ({ missing: t => t.replace(/^Item missing: (.*?)( \\(not available\\))?\\.$/, (m, x, na) => na ? 'You wrote that ' + x + ' is not available. When could you supply it?' : 'Please add your price for ' + x + '.'), unit: () => f.text.replace(/: priced per (.*?), and.*/, (m, x) => ': how many units are in one ' + x + '?'), line: () => f.text + ' Which one is right?', total: () => f.text + ' Please confirm the right total.', spec: () => f.text + ' Can you offer what we asked for?', short: () => f.text + ' Can you supply the full quantity?', vat: () => s.vat_mode === 'extra' ? 'Which VAT rate applies?' : 'Are your prices with or without VAT?', fee: () => 'Is delivery included, or what does it cost?', expired: () => 'Your quotation was valid until ' + s.valid + '. Can you confirm the prices with a new date?', valid: () => 'Until which date are these prices valid?', days: () => 'How many days do you need for delivery?', late: () => 'We need the goods within ' + ctx.deadline + ' days. Is that possible?', pay: () => 'What are your payment terms?' }[f.kind] || (t => t))(f.text));\n  const nego = s.rank ? needs.filter(x => { const r = s.rows[x.no - 1]; if (r.missing) return false; const best = Math.min(...C.suppliers.filter(o => o.rank && !o.rows[x.no - 1].missing).map(o => o.rows[x.no - 1].price_base)); return r.price_base > best * 1.03; }).map(x => x.name) : []; s.nego = nego;\n  if (nego.length) qs.push(bn ? 'এই পণ্যগুলোর আরও ভালো দাম দেওয়া সম্ভব কি না জানাবেন: ' + nego.join('; ') + '।' : 'Could you review your price for ' + nego.join('; ') + '?'); if (s.adv !== null && s.adv > 30) qs.push(bn ? 'অগ্রিম কি কমানো যায়?' : 'Could you accept a smaller advance?');\n  const L = [(bn ? 'প্রিয় ' : 'Dear ') + s.supplier + ',', '', open]; if (qs.length) { L.push('', bn ? 'কোটেশনটি চূড়ান্ত করতে কয়েকটি বিষয় জানা দরকার:' : 'Before we can finish our review, we need a few points from you:'); qs.forEach((x, i) => L.push((bn ? toBn(i + 1) : i + 1) + '. ' + x)); } L.push('', qs.length ? close : bn ? 'আমাদের যাচাই শেষ হলে আপনাকে জানাব।' : 'We will write to you when our review is finished.', '', bn ? 'ধন্যবাদ,' : 'Kind regards,', bn ? '[আপনার নাম]' : '[Your name]'); return { id: s.id, supplier: s.supplier, lang: s.lang, questions: qs.length, text: L.join('\\n') }; });\n// ---- sheet: tab separated, pastes into Excel or Google Sheets\nconst cs = C.suppliers, row = (h, f) => [h, ...cs.map(f)].join('\\t'), v = x => x === null || x === undefined ? '' : r2(x); ctx.sheet = [row('Unit price in ' + B, s => s.supplier), ...needs.map(x => row(x.name + ' (' + fmt(x.qty) + ' ' + x.unit + ')', s => { const r = s.rows[x.no - 1]; return r.missing ? 'missing' : v(r.price_base); })), row('Goods', s => v(s.rate && s.goods * s.rate)), row('Discount', s => v(s.rate && s.disc * s.rate)), row('VAT', s => v(s.rate && s.vat * s.rate)), row('Delivery', s => v(s.rate && (s.fee || 0) * s.rate)), row('Other charges', s => v(s.rate && s.other.reduce((t, o) => t + o.amount, 0) * s.rate)), row('Landed total', s => v(s.total_base)), row('Added for missing items (score only)', s => v(s.fill)), row('Delivery days', s => v(s.days)), row('Advance %', s => v(s.adv)), row('Valid until', s => s.valid || ''), row('Score', s => v(s.score)), row('Rank', s => v(s.rank))].join('\\n');\n\nreturn [{ json: { ctx } }];"
+      },
+      "id": "6d4ad81d-2e71-54e5-b5a7-e1230926f66a",
+      "name": "Insert facts + write drafts (code)",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        660,
+        0
+      ]
+    }
+  ],
+  "connections": {
+    "Free LLM (Groq gpt-oss → OpenRouter :free)": {
+      "main": [
+        [
+          {
+            "node": "Insert facts + write drafts (code)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Free LLM (Groq gpt-oss → OpenRouter :free) · fallback",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Called by parent workflow": {
+      "main": [
+        [
+          {
+            "node": "Build wording prompt",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build wording prompt": {
+      "main": [
+        [
+          {
+            "node": "Free LLM (Groq gpt-oss → OpenRouter :free)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Free LLM (Groq gpt-oss → OpenRouter :free) · fallback": {
+      "main": [
+        [
+          {
+            "node": "Insert facts + write drafts (code)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Asia/Dhaka",
+    "saveDataSuccessExecution": "none",
+    "saveManualExecutions": true,
+    "callerPolicy": "workflowsFromSameOwner"
+  },
+  "tags": []
+}
