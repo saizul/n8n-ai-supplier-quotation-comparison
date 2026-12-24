@@ -82,7 +82,7 @@ function ruleTerms(raw) { const t = lc(digits(raw)), T = {}; let m;
     const l2 = l.replace(/\d+\s*(?:to|-|থেকে)?\s*\d*\s*(?:working|business|কর্ম)?\s*-?\s*(?:days?|weeks?|দিন|দিবস|কর্মদিবস|সপ্তাহ)/g, ' ').replace(/\d+\s*%/g, ' ');
     if (T.fee === undefined) { if (/free|no charge|ফ্রি|বিনামূল্যে|included/.test(l2)) T.fee = 0; else if ((m = l2.match(/(\d[\d,]*(?:\.\d+)?)/))) T.fee = fnum(m[1]); } }
   if ((m = t.match(/(\d+)[ \t]*%[ \t]*(?:in[ \t]+)?(?:advance|upfront|অগ্রিম|payment in advance|with (?:the )?order)/) || t.match(/(?:advance|অগ্রিম)[^\d\n]{0,14}(\d+)\s*%/))) T.adv = Number(m[1]); else if (/full (?:payment )?(?:in )?advance|সম্পূর্ণ অগ্রিম/.test(t)) T.adv = 100;
-  if ((m = t.match(/(\d+)\s*days?\s*credit|credit[^\d\n]{0,12}(\d+)\s*days?|net\s*(\d+)/))) { T.credit = Number(m[1] || m[2] || m[3]); if (T.adv === undefined) T.adv = 0; }
+  if ((m = t.match(/(\d+)\s*days?\s*credit|credit[^\d\n]{0,12}(\d+)\s*days?|\bnet[ \t-]*(\d+)(?![\d,.]*\d)(?:[ \t]*days?|[ \t]*(?:$|\n|[.,;]))/))) { T.credit = Number(m[1] || m[2] || m[3]); if (T.adv === undefined) T.adv = 0; }
   if (T.adv === undefined && /cash on delivery|\bcod\b|(?:pay|payment|bill)[^\n.]{0,16}(?:after|on) delivery|no advance|ডেলিভারির পর|অগ্রিম লাগবে না/.test(t)) T.adv = 0;
   if ((m = t.match(/(?:discount|less|ছাড়|ছাড়)[^\d\n]{0,14}(\d+(?:\.\d+)?)\s*%/) || t.match(/(\d+(?:\.\d+)?)\s*%\s*(?:special\s+)?(?:discount|less|off|ছাড়|ছাড়)/))) T.disc_pct = Number(m[1]); else if ((m = t.match(/(?:discount|less|ছাড়|ছাড়)[^\d\n%]{0,14}(\d[\d,]*(?:\.\d+)?)(?!\s*%|[\d,])/))) T.disc = fnum(m[1]);
   const TL = t.split('\n').map(l => l.match(/(?:grand total|total|net payable|সর্বমোট|মোট)[^\d\n]{0,24}(\d[\d,]*(?:\.\d+)?)/)).filter(Boolean); if (TL.length) T.total = fnum(TL[TL.length - 1][1]);
